@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">مذكّر الصلاة</string>
+    <string name="today">اليوم</string>
+    <string name="undo">تراجع</string>
+    <string name="prayer_fajr">الفجر</string><string name="prayer_dhuhr">الظهر</string><string name="prayer_asr">العصر</string>
+    <string name="prayer_maghrib">المغرب</string><string name="prayer_isha">العشاء</string>
+    <string name="msg_prep">استعد لصلاة %1$s</string>
+    <string name="msg_start">حان وقت صلاة %1$s</string>
+    <string name="msg_expiry">اقترب انتهاء وقت %1$s</string>
+    <string name="msg_final">انتهى وقت %1$s. أكّد إن كنت قد صلّيت.</string>
+    <string name="action_prayed">أكّدت الصلاة</string>
+    <string name="ch_start">وقت الصلاة</string><string name="ch_remind">تذكيرات الصلاة</string><string name="ch_final">التذكير الأخير</string>
+    <string name="ch_alarm">التنبيهات المخصصة</string>
+</resources>

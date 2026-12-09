@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Salah Reminder</string>
+    <string name="today">Today</string>
+    <string name="undo">Undo</string>
+    <string name="prayer_fajr">Fajr</string><string name="prayer_dhuhr">Dhuhr</string><string name="prayer_asr">Asr</string>
+    <string name="prayer_maghrib">Maghrib</string><string name="prayer_isha">Isha</string>
+    <string name="msg_prep">Get ready for %1$s</string>
+    <string name="msg_start">It is time for %1$s</string>
+    <string name="msg_expiry">%1$s time is ending soon</string>
+    <string name="msg_final">%1$s time has ended. Mark it if you prayed.</string>
+    <string name="action_prayed">I prayed</string>
+    <string name="ch_start">Prayer time</string><string name="ch_remind">Prayer reminders</string><string name="ch_final">Final reminders</string>
+    <string name="ch_alarm">Custom alarms</string>
+</resources>

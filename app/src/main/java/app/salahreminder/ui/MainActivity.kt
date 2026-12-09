@@ -1,0 +1,101 @@
+package app.salahreminder.ui
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+
+sealed interface Route {
+    object Today : Route; object Alarms : Route; object Qibla : Route; object History : Route; object Settings : Route
+    object Notifications : Route; object Calc : Route; object LocationR : Route; object Health : Route
+    object Share : Route; object About : Route
+    class AlarmEdit(val id: String?) : Route
+    class Import(val uri: Uri) : Route
+}
+
+class MainActivity : ComponentActivity() {
+    private val pending = mutableStateOf<Uri?>(null)
+    private lateinit var model: AppModel
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        model = AppModel(applicationContext)
+        handle(intent)
+        setContent {
+            val dark = isSystemInDarkTheme()
+            MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Color(0xFF6FD2BC)) else lightColorScheme(primary = Color(0xFF0F5C4D))) {
+                Surface { App(model, pending) }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); handle(intent) }
+    private fun handle(i: Intent?) { if (i != null && i.action == Intent.ACTION_VIEW) i.data?.let { pending.value = it } }
+    override fun onResume() { super.onResume(); model.reload(); model.scheduler.reconcile() }
+}
+
+@Composable
+private fun App(m: AppModel, pending: MutableState<Uri?>) {
+    val ctx = LocalContext.current
+    var route by remember { mutableStateOf<Route>(Route.Today) }
+    val incoming = pending.value
+    LaunchedEffect(incoming) { if (incoming != null) { route = Route.Import(incoming); pending.value = null } }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { m.scheduler.reconcile() }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    val top = route is Route.Today || route is Route.Alarms || route is Route.Qibla || route is Route.History || route is Route.Settings
+    BackHandler(enabled = !top) {
+        route = when (route) {
+            is Route.AlarmEdit -> Route.Alarms
+            is Route.Import -> Route.Share
+            else -> Route.Settings
+        }
+    }
+    Scaffold(bottomBar = {
+        if (top) NavigationBar {
+            listOf(
+                Triple(Route.Today, tr("Today", "اليوم"), "◷"), Triple(Route.Alarms, tr("Alarms", "التنبيهات"), "♪"),
+                Triple(Route.Qibla, tr("Qibla", "القبلة"), "◎"), Triple(Route.History, tr("History", "السجل"), "▤"),
+                Triple(Route.Settings, tr("Settings", "الإعدادات"), "⚙"),
+            ).forEach { (r, label, icon) ->
+                NavigationBarItem(selected = route == r, onClick = { route = r }, icon = { Text(icon) }, label = { Text(label) })
+            }
+        }
+    }) { pad ->
+        Box(Modifier.padding(pad)) {
+            when (val r = route) {
+                Route.Today -> TodayScreen(m) { route = Route.LocationR }
+                Route.Alarms -> AlarmsScreen(m, { route = Route.AlarmEdit(it) }) { route = Route.Share }
+                Route.Qibla -> QiblaScreen(m)
+                Route.History -> HistoryScreen(m)
+                Route.Settings -> SettingsHome { route = it }
+                Route.Notifications -> NotificationsScreen(m) { route = Route.Settings }
+                Route.Calc -> CalcScreen(m) { route = Route.Settings }
+                Route.LocationR -> LocationScreen(m) { route = Route.Settings }
+                Route.Health -> HealthScreen(m) { route = Route.Settings }
+                Route.About -> AboutScreen(m) { route = Route.Settings }
+                Route.Share -> ShareScreen(m, { route = Route.Import(it) }) { route = Route.Settings }
+                is Route.AlarmEdit -> AlarmEditor(m, r.id) { route = Route.Alarms }
+                is Route.Import -> ImportScreen(m, r.uri) { route = Route.Share }
+            }
+        }
+    }
+}
