@@ -14,7 +14,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import app.salahreminder.R
+import com.aragheb77.salawatreminder.R
 import app.salahreminder.domain.CustomAlarm
 import app.salahreminder.domain.Prayer
 import app.salahreminder.domain.ReminderType
