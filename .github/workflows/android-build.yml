@@ -33,6 +33,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          force-avd-creation: true
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none
+          emulator-boot-timeout: 900
           script: gradle :app:connectedDebugAndroidTest --stacktrace
       - name: Upload APK and test reports
         if: always()
