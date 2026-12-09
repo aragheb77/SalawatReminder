@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,7 +48,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); handle(intent) }
     private fun handle(i: Intent?) { if (i != null && i.action == Intent.ACTION_VIEW) i.data?.let { pending.value = it } }
-    override fun onResume() { super.onResume(); model.reload(); model.scheduler.reconcile() }
+    override fun onResume() {
+        super.onResume()
+        if (!::model.isInitialized) return
+        // Refreshing alarms is best-effort: OS restrictions or OEM-specific failures
+        // should be logged, not crash the foreground Activity.
+        runCatching { model.reload(); model.scheduler.reconcile() }
+            .onFailure { Log.e("MainActivity", "Resume reconciliation failed", it) }
+    }
 }
 
 @Composable
