@@ -24,9 +24,13 @@ data class CustomAlarm(
     val soundKey: String = "default",             // default | alarm | silent
     val vibrate: Boolean = true,
 ) {
-    /** Identity of the schedule, ignoring id/enabled. Used for duplicate detection on import. */
+    /**
+     * Import identity for a named alarm rule, ignoring id/enabled and the clock time.
+     * A time change is treated as an update to the same alarm during REPLACE;
+     * KEEP_BOTH still allows the user to retain both configurations explicitly.
+     */
     fun fingerprint(): String = listOf(
-        title.trim().lowercase(), anchor, hour, minute, prayer, offsetMin, repeat, weekdays.sorted(), dayOfMonth,
+        title.trim().lowercase(), anchor, prayer, offsetMin, repeat, weekdays.sorted(), dayOfMonth,
         intervalDays, onceDate, startDate, endDate, hijriMonth, hijriDays.sorted(),
     ).joinToString("|")
 }
