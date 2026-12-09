@@ -26,6 +26,14 @@ jobs:
           gradle-version: 8.11.1
       - name: Run unit tests and build debug APK
         run: gradle :app:testDebugUnitTest :app:assembleDebug --stacktrace
+      - name: Launch app on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: gradle :app:connectedDebugAndroidTest --stacktrace
       - name: Upload APK and test reports
         if: always()
         uses: actions/upload-artifact@v4
