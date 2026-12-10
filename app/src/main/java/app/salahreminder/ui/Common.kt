@@ -14,15 +14,25 @@ import app.salahreminder.domain.Prayer
 import app.salahreminder.scheduler.NotificationHelper
 import java.util.Locale
 
-/** Interim bilingual helper (EN/AR follow the system language). TODO: migrate to string resources when adding languages. */
-fun tr(en: String, ar: String) = if (Locale.getDefault().language == "ar") ar else en
+/** App-local language preference. SYSTEM follows the device language; ARABIC/ENGLISH are independent. */
+object LanguageState {
+    var current: AppLanguage = AppLanguage.SYSTEM
+    fun isArabic(): Boolean = when (current) {
+        AppLanguage.ARABIC -> true
+        AppLanguage.ENGLISH -> false
+        AppLanguage.SYSTEM -> Locale.getDefault().language == "ar"
+    }
+}
+
+/** Bilingual helper used by the existing Compose screens. */
+fun tr(en: String, ar: String) = if (LanguageState.isArabic()) ar else en
 
 val HIJRI_MONTHS_EN = listOf("Muharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Jumada al-awwal", "Jumada al-thani",
     "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah")
 val HIJRI_MONTHS_AR = listOf("محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة",
     "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة")
 fun hijriMonth(m: Int) = tr(HIJRI_MONTHS_EN, HIJRI_MONTHS_AR).getOrElse(m - 1) { "?" }
-private fun tr(en: List<String>, ar: List<String>) = if (Locale.getDefault().language == "ar") ar else en
+private fun tr(en: List<String>, ar: List<String>) = if (LanguageState.isArabic()) ar else en
 
 @Composable fun pName(p: Prayer) = NotificationHelper.prayerName(LocalContext.current, p)
 

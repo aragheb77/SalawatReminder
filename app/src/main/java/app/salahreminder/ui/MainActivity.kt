@@ -97,7 +97,13 @@ private fun App(m: AppModel, pending: MutableState<Uri?>) {
             else -> Route.Settings
         }
     }
-    Scaffold(bottomBar = {
+    Scaffold(topBar = {
+        Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = {
+                m.updateLanguage(if (m.isArabic) AppLanguage.ENGLISH else AppLanguage.ARABIC)
+            }) { Text("🌐 " + if (m.isArabic) "EN" else "ع") }
+        }
+    }, bottomBar = {
         if (top) NavigationBar {
             listOf(
                 Triple(Route.Today, tr("Today", "اليوم"), "◷"), Triple(Route.Alarms, tr("Alarms", "التنبيهات"), "♪"),
@@ -114,7 +120,7 @@ private fun App(m: AppModel, pending: MutableState<Uri?>) {
                 Route.Alarms -> AlarmsScreen(m, { route = Route.AlarmEdit(it) }) { route = Route.Share }
                 Route.Qibla -> QiblaScreen(m)
                 Route.History -> HistoryScreen(m)
-                Route.Settings -> SettingsHome { route = it }
+                Route.Settings -> SettingsHome(m) { route = it }
                 Route.Notifications -> NotificationsScreen(m) { route = Route.Settings }
                 Route.Calc -> CalcScreen(m) { route = Route.Settings }
                 Route.LocationR -> LocationScreen(m) { route = Route.Settings }
