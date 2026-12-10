@@ -10,7 +10,7 @@ class HijriCalendarTest {
         assertEquals(HijriDate(1448, 6, 28), HijriCalendar.tabular(LocalDate.of(2026, 12, 9)))
     }
 
-    @Test fun tabularFallbackAppliesDateOffset() {
-        assertEquals(HijriCalendar.tabular(LocalDate.of(2026, 12, 10)), HijriCalendar.tabular(LocalDate.of(2026, 12, 9).plusDays(1)))
+    @Test fun tabularFallbackAdvancesToTheNextHijriDay() {
+        assertEquals(HijriDate(1448, 6, 29), HijriCalendar.tabular(LocalDate.of(2026, 12, 10)))
     }
 }
