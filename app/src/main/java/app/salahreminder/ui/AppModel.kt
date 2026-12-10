@@ -8,6 +8,7 @@ import app.salahreminder.data.*
 import app.salahreminder.domain.*
 import app.salahreminder.engine.reminders.ReminderPlanner
 import app.salahreminder.scheduler.AlarmScheduler
+import app.salahreminder.scheduler.NotificationHelper
 import java.time.Instant
 import java.time.LocalDate
 
@@ -33,7 +34,7 @@ class AppModel(val ctx: Context) {
 
     fun updateLanguage(language: AppLanguage) {
         val updated = settings.copy(language = language)
-        if (settingsStore.save(updated)) { settings = updated; LanguageState.current = language }
+        if (settingsStore.save(updated)) { settings = updated; LanguageState.current = language; NotificationHelper.createChannels(ctx) }
     }
 
     fun updateSettings(s: AppSettings) {
