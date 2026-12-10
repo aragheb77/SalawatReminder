@@ -39,7 +39,25 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none
           emulator-boot-timeout: 900
-          script: gradle :app:connectedDebugAndroidTest --stacktrace
+          script: |
+            set +e
+            mkdir -p app/build/ci-diagnostics
+            echo "=== Connected Android instrumentation ===" | tee app/build/ci-diagnostics/instrumentation.txt
+            gradle :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee -a app/build/ci-diagnostics/instrumentation.txt
+            TEST_EXIT=${PIPESTATUS[0]}
+            echo "Instrumentation exit code: ${TEST_EXIT}" | tee -a app/build/ci-diagnostics/instrumentation.txt
+
+            echo "=== adb devices ===" > app/build/ci-diagnostics/device.txt
+            adb devices -l >> app/build/ci-diagnostics/device.txt 2>&1 || true
+            echo "=== emulator properties ===" >> app/build/ci-diagnostics/device.txt
+            adb shell getprop >> app/build/ci-diagnostics/device.txt 2>&1 || true
+            echo "=== activity state ===" >> app/build/ci-diagnostics/device.txt
+            adb shell dumpsys activity activities >> app/build/ci-diagnostics/device.txt 2>&1 || true
+            echo "=== package state ===" >> app/build/ci-diagnostics/device.txt
+            adb shell dumpsys package com.aragheb77.salawatreminder >> app/build/ci-diagnostics/device.txt 2>&1 || true
+            echo "=== full logcat (including crash buffers) ===" > app/build/ci-diagnostics/logcat.txt
+            adb logcat -d -v threadtime -b main -b system -b crash >> app/build/ci-diagnostics/logcat.txt 2>&1 || true
+            exit "${TEST_EXIT}"
       - name: Upload APK and test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -47,5 +65,5 @@ jobs:
           name: salawat-reminder-debug-apk
           path: |
             app/build/outputs/apk/debug/*.apk
-            app/build/reports/tests/
+            app/build/reports/tests/\n            app/build/ci-diagnostics/
           if-no-files-found: warn
