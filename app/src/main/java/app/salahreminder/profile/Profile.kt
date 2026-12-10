@@ -13,6 +13,9 @@ data class FullPayload(
     val global: ReminderConfig? = null,
     val overrides: Map<Prayer, ReminderOverride>? = null,
     val tracking: Boolean? = null,
+    val language: AppLanguage? = null,
+    val globalSound: NotificationSound? = null,
+    val prayerSounds: Map<Prayer, NotificationSound>? = null,
     val hijriOffsetDays: Int? = null,
     val hijriBoundary: DayBoundary? = null,
     val alarms: List<CustomAlarm>? = null,
@@ -57,6 +60,9 @@ object ProfileCodec {
                 calc = s.calc.takeIf { C_CALC in cats },
                 global = s.global.takeIf { C_NOTIF in cats }, overrides = s.overrides.takeIf { C_NOTIF in cats },
                 tracking = s.trackingEnabled.takeIf { C_NOTIF in cats },
+                language = s.language.takeIf { C_NOTIF in cats },
+                globalSound = s.globalSound.takeIf { C_NOTIF in cats },
+                prayerSounds = s.prayerSounds.takeIf { C_NOTIF in cats },
                 hijriOffsetDays = s.hijriOffsetDays.takeIf { C_HIJRI in cats },
                 hijriBoundary = s.hijriBoundary.takeIf { C_HIJRI in cats },
                 alarms = alarms.takeIf { C_ALARMS in cats },
@@ -83,6 +89,11 @@ object ProfileCodec {
         if (alarms.map { it.id }.toSet().size != alarms.size) return null to "Duplicate alarm identifiers."
         alarms.forEach { a -> validateAlarm(a)?.let { return null to "Invalid alarm \"${a.title.take(30)}\": $it" } }
         env.full?.let { f ->
+            val sounds = listOfNotNull(f.globalSound) + (f.prayerSounds?.values ?: emptyList())
+            sounds.forEach {
+                if (it.mode == SoundMode.CUSTOM && (it.uri.isNullOrBlank() || it.uri.length > 2048 || !it.uri.startsWith("content://")))
+                    return null to "Invalid custom notification sound."
+            }
             if (f.hijriOffsetDays != null && f.hijriOffsetDays !in -3..3) return null to "Invalid Hijri offset."
             f.calc?.offsetsMin?.values?.forEach { if (it !in -90..90) return null to "Invalid prayer offset." }
             f.global?.let { if (!cfgOk(it)) return null to "Invalid notification settings." }
@@ -103,7 +114,8 @@ object ProfileCodec {
         if (a.dayOfMonth !in 1..31) return "bad day of month"
         if (a.intervalDays !in 1..365) return "bad interval"
         if (a.hijriMonth !in 0..12 || a.hijriDays.any { it !in 1..30 }) return "bad Hijri value"
-        if (a.soundKey !in setOf("default", "alarm", "silent")) return "unsupported sound"
+        if (a.soundKey !in setOf("default", "alarm", "silent", "custom")) return "unsupported sound"
+        if (a.soundKey == "custom" && (a.soundUri.isNullOrBlank() || a.soundUri.length > 2048 || !a.soundUri.startsWith("content://"))) return "missing or invalid custom sound
         if (a.excluded.size > 400) return "too many exceptions"
         try {
             listOfNotNull(a.onceDate, a.startDate, a.endDate).forEach { LocalDate.parse(it) }
@@ -125,7 +137,9 @@ object ProfileCodec {
     /** Present categories compared with the current state: what would actually change. */
     fun diff(cur: AppSettings, curAlarms: List<CustomAlarm>, f: FullPayload): List<DiffLine> = listOf(
         DiffLine(C_NOTIF, (f.global != null && f.global != cur.global) || (f.overrides != null && f.overrides != cur.overrides) ||
-            (f.tracking != null && f.tracking != cur.trackingEnabled), f.global != null || f.overrides != null || f.tracking != null),
+            (f.tracking != null && f.tracking != cur.trackingEnabled) || (f.language != null && f.language != cur.language) ||
+            (f.globalSound != null && f.globalSound != cur.globalSound) || (f.prayerSounds != null && f.prayerSounds != cur.prayerSounds),
+            f.global != null || f.overrides != null || f.tracking != null || f.language != null || f.globalSound != null || f.prayerSounds != null),
         DiffLine(C_CALC, f.calc != null && f.calc != cur.calc, f.calc != null),
         DiffLine(C_HIJRI, (f.hijriOffsetDays != null && f.hijriOffsetDays != cur.hijriOffsetDays) ||
             (f.hijriBoundary != null && f.hijriBoundary != cur.hijriBoundary), f.hijriOffsetDays != null || f.hijriBoundary != null),
@@ -155,7 +169,9 @@ object ProfileCodec {
         mode: AlarmMode, selected: Set<String>, dup: Map<String, DupChoice>,
     ): Pair<AppSettings, List<CustomAlarm>> {
         var s = cur
-        if (C_NOTIF in cats) s = s.copy(global = f.global ?: s.global, overrides = f.overrides ?: s.overrides, trackingEnabled = f.tracking ?: s.trackingEnabled)
+        if (C_NOTIF in cats) s = s.copy(global = f.global ?: s.global, overrides = f.overrides ?: s.overrides,
+            trackingEnabled = f.tracking ?: s.trackingEnabled, language = f.language ?: s.language,
+            globalSound = f.globalSound ?: s.globalSound, prayerSounds = f.prayerSounds ?: s.prayerSounds)
         if (C_CALC in cats && f.calc != null) s = s.copy(calc = f.calc)
         if (C_HIJRI in cats) s = s.copy(hijriOffsetDays = f.hijriOffsetDays ?: s.hijriOffsetDays, hijriBoundary = f.hijriBoundary ?: s.hijriBoundary)
         var alarms = curAlarms

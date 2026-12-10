@@ -25,9 +25,13 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun SettingsHome(go: (Route) -> Unit) {
+fun SettingsHome(m: AppModel, go: (Route) -> Unit) {
     Page {
         Header(tr("Settings", "الإعدادات"))
+        SectionTitle(tr("Language", "اللغة"))
+        ChoiceRow(tr("App language", "لغة التطبيق"), m.settings.language, AppLanguage.values().toList(), {
+            when (it) { AppLanguage.SYSTEM -> tr("System language", "لغة الجهاز"); AppLanguage.ARABIC -> "العربية"; AppLanguage.ENGLISH -> "English" }
+        }) { m.updateLanguage(it) }
         listOf(
             tr("Prayer notifications", "إشعارات الصلاة") to Route.Notifications,
             tr("Calculation method & Hijri", "طريقة الحساب والهجري") to Route.Calc,
@@ -51,15 +55,49 @@ private fun CfgFields(c: ReminderConfig, trackingOn: Boolean, onChange: (Reminde
 }
 
 @Composable
+private fun SoundSettingRow(label: String, value: NotificationSound, onChange: (NotificationSound) -> Unit, onPickFile: () -> Unit) {
+    ChoiceRow(label, value.mode, SoundMode.values().toList(), {
+        when (it) {
+            SoundMode.DEFAULT -> tr("Default notification sound", "صوت الإشعار الافتراضي")
+            SoundMode.ALARM -> tr("Alarm tone", "نغمة المنبّه")
+            SoundMode.CUSTOM -> tr("Choose audio file", "اختيار ملف صوت")
+            SoundMode.SILENT -> tr("Silent (notification only)", "صامت (إشعار فقط)")
+        }
+    }) { mode -> if (mode == SoundMode.CUSTOM) onPickFile() else onChange(NotificationSound(mode)) }
+    if (value.mode == SoundMode.CUSTOM) {
+        Text(if (value.uri.isNullOrBlank()) tr("No audio file selected.", "لم يتم اختيار ملف صوت.")
+            else tr("Custom audio file selected.", "تم اختيار ملف صوت مخصص."), style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = onPickFile) { Text(tr("Choose audio file", "اختيار ملف صوت")) }
+    }
+}
+
+@Composable
 fun NotificationsScreen(m: AppModel, onBack: () -> Unit) {
+    val ctx = LocalContext.current
     val s = m.settings
     var confirm by remember { mutableStateOf(false) }
+    var pickingGlobal by remember { mutableStateOf(false) }
+    var pickingPrayer by remember { mutableStateOf<Prayer?>(null) }
+    val soundPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            val selected = NotificationSound(SoundMode.CUSTOM, uri.toString())
+            if (pickingGlobal) m.updateSettings(m.settings.copy(globalSound = selected))
+            else pickingPrayer?.let { p -> m.updateSettings(m.settings.copy(prayerSounds = m.settings.prayerSounds + (p to selected))) }
+        }
+        pickingGlobal = false
+        pickingPrayer = null
+    }
+    fun pickGlobalSound() { pickingGlobal = true; pickingPrayer = null; soundPicker.launch(arrayOf("audio/*")) }
+    fun pickPrayerSound(p: Prayer) { pickingGlobal = false; pickingPrayer = p; soundPicker.launch(arrayOf("audio/*")) }
     Page {
         Header(tr("Prayer notifications", "إشعارات الصلاة"), onBack)
         ToggleRow(tr("Track prayer completion", "تتبّع إتمام الصلاة"), s.trackingEnabled,
             tr("Optional. Off hides confirm buttons and final reminders.", "اختياري. عند الإيقاف تختفي أزرار التأكيد والتذكير الأخير.")) { m.updateSettings(s.copy(trackingEnabled = it)) }
         SectionTitle(tr("Global defaults (all prayers)", "الإعدادات العامة (لكل الصلوات)"))
         CfgFields(s.global, s.trackingEnabled) { m.updateSettings(s.copy(global = it)) }
+        SoundSettingRow(tr("Global notification sound", "صوت الإشعارات العام"), s.globalSound,
+            { m.updateSettings(s.copy(globalSound = it)) }, { pickGlobalSound() })
         OutlinedButton(onClick = { confirm = true }) { Text(tr("Apply global to all prayers", "تطبيق العامة على كل الصلوات")) }
         SectionTitle(tr("Per prayer (overrides)", "لكل صلاة (تخصيص)"))
         Text(tr("Changing a global value never touches a prayer's own customized fields.", "تغيير القيمة العامة لا يمسّ الحقول المخصّصة لكل صلاة."), style = MaterialTheme.typography.bodySmall)
@@ -73,6 +111,12 @@ fun NotificationsScreen(m: AppModel, onBack: () -> Unit) {
                         Text(if (custom) tr("Customized", "مخصّص") else tr("Uses global", "يتبع العامة"), style = MaterialTheme.typography.bodySmall)
                         if (custom) TextButton(onClick = { m.updateSettings(s.copy(overrides = s.overrides - p)) }) { Text(tr("Reset", "إعادة")) }
                     }
+                    ToggleRow(tr("Use global sound", "استخدام الصوت العام"), p !in s.prayerSounds) {
+                        m.updateSettings(if (it) s.copy(prayerSounds = s.prayerSounds - p)
+                            else s.copy(prayerSounds = s.prayerSounds + (p to NotificationSound())))
+                    }
+                    if (p in s.prayerSounds) SoundSettingRow(tr("Prayer sound", "صوت الصلاة"), s.prayerSounds[p] ?: s.globalSound,
+                        { m.updateSettings(s.copy(prayerSounds = s.prayerSounds + (p to it))) }, { pickPrayerSound(p) })
                     CfgFields(ov.applyTo(s.global), s.trackingEnabled) { nc ->
                         val g = s.global
                         val o = ReminderOverride(
