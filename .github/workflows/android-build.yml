@@ -38,7 +38,7 @@ jobs:
           profile: pixel_2
           force-avd-creation: true
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -cores 2 -memory 2048
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -cores 4 -memory 4096
           emulator-boot-timeout: 900
           script: |
             bash -c 'set +e; mkdir -p app/build/ci-diagnostics; adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 5; done; gradle :app:connectedDebugAndroidTest --stacktrace > app/build/ci-diagnostics/instrumentation.txt 2>&1; status=$?; cat app/build/ci-diagnostics/instrumentation.txt; echo "Instrumentation exit code: $status" >> app/build/ci-diagnostics/instrumentation.txt; adb devices -l > app/build/ci-diagnostics/device.txt 2>&1 || true; adb shell dumpsys activity activities >> app/build/ci-diagnostics/device.txt 2>&1 || true; adb shell dumpsys package com.aragheb77.salawatreminder >> app/build/ci-diagnostics/device.txt 2>&1 || true; adb logcat -d -v threadtime -b main -b system -b crash > app/build/ci-diagnostics/logcat.txt 2>&1 || true; exit $status'
