@@ -3,6 +3,12 @@ package app.salahreminder.domain
 import kotlinx.serialization.Serializable
 
 enum class Prayer { FAJR, DHUHR, ASR, MAGHRIB, ISHA }
+enum class AppLanguage { SYSTEM, ARABIC, ENGLISH }
+enum class SoundMode { DEFAULT, ALARM, CUSTOM, SILENT }
+
+@Serializable
+data class NotificationSound(val mode: SoundMode = SoundMode.DEFAULT, val uri: String? = null)
+
 enum class ReminderType { PREPARATION, START, BEFORE_EXPIRY, FINAL }
 enum class Madhab(val shadowFactor: Double) { STANDARD(1.0), HANAFI(2.0) }
 enum class IshaEnd { ISLAMIC_MIDNIGHT, MIDPOINT_TO_FAJR, FAJR }
@@ -55,7 +61,12 @@ data class AppSettings(
     val global: ReminderConfig = ReminderConfig(),
     val overrides: Map<Prayer, ReminderOverride> = emptyMap(),
     val trackingEnabled: Boolean = true,
+    val language: AppLanguage = AppLanguage.SYSTEM,
+    val globalSound: NotificationSound = NotificationSound(),
+    val prayerSounds: Map<Prayer, NotificationSound> = emptyMap(),
     val locationSet: Boolean = false, // false until the user picks/detects a location (placeholder is used meanwhile)
     val hijriOffsetDays: Int = 0,
     val hijriBoundary: DayBoundary = DayBoundary.MIDNIGHT,
-)
+) {
+    fun soundFor(prayer: Prayer): NotificationSound = prayerSounds[prayer] ?: globalSound
+}

@@ -21,7 +21,8 @@ data class CustomAlarm(
     val onceDate: String? = null, val startDate: String? = null, val endDate: String? = null,
     val hijriMonth: Int = 0, val hijriDays: Set<Int> = emptySet(),
     val excluded: Set<String> = emptySet(),
-    val soundKey: String = "default",             // default | alarm | silent
+    val soundKey: String = "default",             // default | alarm | silent | custom
+    val soundUri: String? = null,
     val vibrate: Boolean = true,
 ) {
     /**
