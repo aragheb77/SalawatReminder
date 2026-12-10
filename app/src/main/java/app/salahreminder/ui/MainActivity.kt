@@ -13,14 +13,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.core.content.ContextCompat
+import app.salahreminder.CrashReporter
 
 sealed interface Route {
     object Today : Route; object Alarms : Route; object Qibla : Route; object History : Route; object Settings : Route
@@ -36,12 +40,27 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        model = AppModel(applicationContext)
+        val savedCrash = CrashReporter.read(this)
+        if (savedCrash == null) model = AppModel(applicationContext)
         handle(intent)
         setContent {
+            var crashReport by remember { mutableStateOf(savedCrash) }
             val dark = isSystemInDarkTheme()
             MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Color(0xFF6FD2BC)) else lightColorScheme(primary = Color(0xFF0F5C4D))) {
-                Surface { App(model, pending) }
+                Surface {
+                    if (crashReport != null) {
+                        CrashReportScreen(
+                            report = crashReport.orEmpty(),
+                            onContinue = {
+                                CrashReporter.clear(this@MainActivity)
+                                crashReport = null
+                                model = AppModel(applicationContext)
+                            }
+                        )
+                    } else {
+                        App(model, pending)
+                    }
+                }
             }
         }
     }
@@ -105,5 +124,35 @@ private fun App(m: AppModel, pending: MutableState<Uri?>) {
                 is Route.Import -> ImportScreen(m, r.uri) { route = Route.Share }
             }
         }
+    }
+}
+
+
+@Composable
+private fun CrashReportScreen(report: String, onContinue: () -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("The app recovered from a previous crash", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "A fatal error was saved locally. Copy this report and send it to the developer so the problem can be diagnosed.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Button(
+            onClick = { clipboard.setText(AnnotatedString(report)) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Copy crash report")
+        }
+        OutlinedButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) {
+            Text("Continue to app (clear report)")
+        }
+        Text(
+            text = report,
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }
