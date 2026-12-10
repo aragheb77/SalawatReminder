@@ -8,6 +8,7 @@ import app.salahreminder.scheduler.NotificationHelper
 class SalahApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        CrashReporter.install(this)
         NotificationHelper.createChannels(this)
         // A scheduler/device API failure must never prevent Android from launching the UI.
         runCatching { AlarmScheduler(this).reconcile() }
