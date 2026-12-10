@@ -26,29 +26,84 @@ jobs:
           gradle-version: 8.11.1
       - name: Run unit tests and build debug APK
         run: gradle :app:testDebugUnitTest :app:assembleDebug --stacktrace
+      - name: Enable and diagnose KVM
+        shell: bash
+        run: |
+          echo "Runner CPU virtualization flags:"
+          grep -m1 -E '(^flags|^Features).*(vmx|svm)' /proc/cpuinfo || true
+          echo "KVM device before permission setup:"
+          ls -l /dev/kvm || true
+
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          fi
+
+          echo "KVM device after permission setup:"
+          ls -l /dev/kvm || true
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "KVM is present and readable/writable; emulator runner can use hardware acceleration."
+          else
+            echo "KVM unavailable to runner; emulator will use the runner action's software-acceleration fallback."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
+          echo "Checking Android 35 AOSP x86_64 system image availability:"
+          if [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>&1 | grep -F "system-images;android-35;default;x86_64" || true
+          else
+            echo "sdkmanager not found at $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
       - name: Launch app on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: yes
         with:
-          api-level: 30
-          # AOSP image avoids the heavy Play services / Google app startup load.
+          # API 35 / AOSP x86_64 booted successfully in the earlier CI attempt.
+          # The previous API 30 / default / x86 package ID failed SDK resolution.
+          api-level: 35
           target: default
-          arch: x86
+          arch: x86_64
           profile: pixel_2
           force-avd-creation: true
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -cores 2 -memory 2048
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none
           emulator-boot-timeout: 900
           script: |
-            bash -c 'set +e; mkdir -p app/build/ci-diagnostics; adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 5; done; gradle :app:connectedDebugAndroidTest --stacktrace > app/build/ci-diagnostics/instrumentation.txt 2>&1; status=$?; cat app/build/ci-diagnostics/instrumentation.txt; echo "Instrumentation exit code: $status" >> app/build/ci-diagnostics/instrumentation.txt; adb devices -l > app/build/ci-diagnostics/device.txt 2>&1 || true; adb shell dumpsys activity activities >> app/build/ci-diagnostics/device.txt 2>&1 || true; adb shell dumpsys package com.aragheb77.salawatreminder >> app/build/ci-diagnostics/device.txt 2>&1 || true; adb logcat -d -v threadtime -b main -b system -b crash > app/build/ci-diagnostics/logcat.txt 2>&1 || true; exit $status'
-      - name: Upload APK and test reports
+            set +e
+            mkdir -p app/build/ci-diagnostics
+            adb wait-for-device
+            until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 5; done
+
+            echo "Emulator and app startup diagnostics"
+            adb devices -l > app/build/ci-diagnostics/device.txt 2>&1
+            adb shell getprop ro.build.version.release >> app/build/ci-diagnostics/device.txt 2>&1
+            adb shell getprop ro.build.version.sdk >> app/build/ci-diagnostics/device.txt 2>&1
+            adb shell getprop ro.kernel.qemu >> app/build/ci-diagnostics/device.txt 2>&1
+            adb shell dumpsys cpuinfo > app/build/ci-diagnostics/cpuinfo.txt 2>&1
+            adb shell dumpsys meminfo > app/build/ci-diagnostics/meminfo.txt 2>&1
+
+            gradle :app:connectedDebugAndroidTest --stacktrace > app/build/ci-diagnostics/instrumentation.txt 2>&1
+            status=$?
+            cat app/build/ci-diagnostics/instrumentation.txt
+            echo "Instrumentation exit code: $status" >> app/build/ci-diagnostics/instrumentation.txt
+
+            adb shell dumpsys activity activities > app/build/ci-diagnostics/activities.txt 2>&1 || true
+            adb shell dumpsys activity lastanr > app/build/ci-diagnostics/lastanr.txt 2>&1 || true
+            adb shell dumpsys package com.aragheb77.salawatreminder > app/build/ci-diagnostics/package.txt 2>&1 || true
+            adb shell ls -la /data/anr > app/build/ci-diagnostics/anr-list.txt 2>&1 || true
+            adb pull /data/anr app/build/ci-diagnostics/anr-traces > app/build/ci-diagnostics/anr-pull.txt 2>&1 || true
+            adb logcat -d -v threadtime -b all > app/build/ci-diagnostics/logcat-all.txt 2>&1 || true
+            exit $status
+      - name: Upload APK, reports, and startup diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: salawat-reminder-debug-apk
+          name: salawat-reminder-debug-apk-and-diagnostics
           path: |
             app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/androidTest/debug/*.apk
             app/build/reports/tests/
             app/build/reports/androidTests/connected/
             app/build/ci-diagnostics/
