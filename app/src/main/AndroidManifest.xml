@@ -10,14 +10,14 @@
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
 
     <application
-        android:name=".SalahApp"
+        android:name="app.salahreminder.SalahApp"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <activity android:name=".ui.MainActivity" android:exported="true" android:launchMode="singleTop">
+        <activity android:name="app.salahreminder.ui.MainActivity" android:exported="true" android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -29,9 +29,9 @@
                 <data android:scheme="content" android:mimeType="application/json" />
             </intent-filter>
         </activity>
-        <receiver android:name=".scheduler.AlarmReceiver" android:exported="false" />
-        <receiver android:name=".scheduler.ConfirmReceiver" android:exported="false" />
-        <receiver android:name=".scheduler.RescheduleReceiver" android:exported="true">
+        <receiver android:name="app.salahreminder.scheduler.AlarmReceiver" android:exported="false" />
+        <receiver android:name="app.salahreminder.scheduler.ConfirmReceiver" android:exported="false" />
+        <receiver android:name="app.salahreminder.scheduler.RescheduleReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
