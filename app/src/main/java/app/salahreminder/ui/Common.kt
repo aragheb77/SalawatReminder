@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.salahreminder.domain.AppLanguage
 import app.salahreminder.domain.Prayer
 import app.salahreminder.scheduler.NotificationHelper
 import java.util.Locale
