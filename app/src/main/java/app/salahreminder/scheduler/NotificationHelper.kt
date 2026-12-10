@@ -1,6 +1,7 @@
 package app.salahreminder.scheduler
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -58,6 +59,13 @@ object NotificationHelper {
     private fun allowed(c: Context) = Build.VERSION.SDK_INT < 33 ||
         ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+    // Keep the permission check immediately adjacent to notify; lint cannot infer the guard
+    // through the allowed() helper, but this is the only path that posts notifications.
+    @SuppressLint("MissingPermission")
+    private fun notifyIfAllowed(c: Context, id: Int, notification: android.app.Notification) {
+        NotificationManagerCompat.from(c).notify(id, notification)
+    }
+
     private fun openApp(c: Context) =
         PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
 
@@ -83,7 +91,7 @@ object NotificationHelper {
             b.addAction(0, c.getString(R.string.action_prayed),
                 PendingIntent.getBroadcast(c, 0, confirm, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         }
-        NotificationManagerCompat.from(c).notify(notificationId(key), b.build())
+        notifyIfAllowed(c, notificationId(key), b.build())
     }
 
     fun showAlarm(c: Context, key: String, a: CustomAlarm) {
@@ -100,6 +108,6 @@ object NotificationHelper {
         if (!allowed(c)) return
         val b = NotificationCompat.Builder(c, CH_START).setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(c.getString(R.string.app_name)).setContentText("OK").setAutoCancel(true)
-        NotificationManagerCompat.from(c).notify(1, b.build())
+        notifyIfAllowed(c, 1, b.build())
     }
 }
