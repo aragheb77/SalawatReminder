@@ -6,6 +6,8 @@ import app.salahreminder.domain.NotificationSound
 import app.salahreminder.domain.Prayer
 import app.salahreminder.domain.SoundMode
 import app.salahreminder.domain.AppSettings
+import app.salahreminder.domain.CustomAlarm
+import app.salahreminder.profile.ProfileCodec
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -14,6 +16,12 @@ class SoundSettingsTest {
         val global = NotificationSound(SoundMode.ALARM)
         val settings = AppSettings(location = Location(30.0, 31.0, "Cairo", "Africa/Cairo"), globalSound = global)
         assertEquals(global, settings.soundFor(Prayer.FAJR))
+    }
+
+    @Test fun customAlarmSoundRequiresAValidPersistableContentUri() {
+        val alarm = CustomAlarm(id = "test", title = "Test", soundKey = "custom", soundUri = "content://media/test")
+        assertEquals(null, ProfileCodec.validateAlarm(alarm))
+        assertEquals("missing or invalid custom sound", ProfileCodec.validateAlarm(alarm.copy(soundUri = null)))
     }
 
     @Test fun prayerSpecificSoundOverridesGlobalAndOtherPrayersInherit() {
