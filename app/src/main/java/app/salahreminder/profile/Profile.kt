@@ -115,8 +115,7 @@ object ProfileCodec {
         if (a.intervalDays !in 1..365) return "bad interval"
         if (a.hijriMonth !in 0..12 || a.hijriDays.any { it !in 1..30 }) return "bad Hijri value"
         if (a.soundKey !in setOf("default", "alarm", "silent", "custom")) return "unsupported sound"
-        if (a.soundKey == "custom" && (a.soundUri.isNullOrBlank() || a.soundUri.length > 2048 || !a.soundUri.startsWith("content://"))) return "missing or invalid custom sound
-        if (a.excluded.size > 400) return "too many exceptions"
+        if (a.soundKey == "custom" && (a.soundUri.isNullOrBlank() || a.soundUri.length > 2048 || !a.soundUri.startsWith("content://"))) return "missing or invalid custom sound"        if (a.excluded.size > 400) return "too many exceptions"
         try {
             listOfNotNull(a.onceDate, a.startDate, a.endDate).forEach { LocalDate.parse(it) }
             a.excluded.forEach { LocalDate.parse(it) }

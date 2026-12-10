@@ -26,6 +26,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import app.salahreminder.CrashReporter
+import app.salahreminder.domain.AppLanguage
 
 sealed interface Route {
     object Today : Route; object Alarms : Route; object Qibla : Route; object History : Route; object Settings : Route
@@ -81,6 +82,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun App(m: AppModel, pending: MutableState<Uri?>) {
     val ctx = LocalContext.current
+    val languageSetting = m.settings.language // Subscribe App to persisted language changes for immediate top-toggle recomposition.
+    val currentArabic = m.isArabic
     var route by remember { mutableStateOf<Route>(Route.Today) }
     val incoming = pending.value
     LaunchedEffect(incoming) { if (incoming != null) { route = Route.Import(incoming); pending.value = null } }
@@ -100,8 +103,8 @@ private fun App(m: AppModel, pending: MutableState<Uri?>) {
     Scaffold(topBar = {
         Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = {
-                m.updateLanguage(if (m.isArabic) AppLanguage.ENGLISH else AppLanguage.ARABIC)
-            }) { Text("🌐 " + if (m.isArabic) "EN" else "ع") }
+                m.updateLanguage(if (currentArabic) AppLanguage.ENGLISH else AppLanguage.ARABIC)
+            }) { Text("🌐 " + if (currentArabic) "EN" else "ع") }
         }
     }, bottomBar = {
         if (top) NavigationBar {

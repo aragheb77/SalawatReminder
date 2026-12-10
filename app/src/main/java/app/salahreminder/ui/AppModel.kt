@@ -10,7 +10,6 @@ import app.salahreminder.engine.reminders.ReminderPlanner
 import app.salahreminder.scheduler.AlarmScheduler
 import java.time.Instant
 import java.time.LocalDate
-import java.util.Locale
 
 /** Single source of truth for UI state. Every mutation persists first, then reconciles OS alarms once. */
 class AppModel(val ctx: Context) {
