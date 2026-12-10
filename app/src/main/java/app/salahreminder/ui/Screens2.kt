@@ -1,5 +1,8 @@
 package app.salahreminder.ui
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -8,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import app.salahreminder.domain.*
 import app.salahreminder.profile.ProfileCodec
 
@@ -65,6 +69,13 @@ fun AlarmEditor(m: AppModel, id: String?, onClose: () -> Unit) {
     var a by remember { mutableStateOf(existing ?: CustomAlarm(id = ProfileCodec.newId(), title = "")) }
     var error by remember { mutableStateOf<String?>(null) }
     var del by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val soundPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            a = a.copy(soundKey = "custom", soundUri = uri.toString())
+        }
+    }
     fun preset(title: String, f: (CustomAlarm) -> CustomAlarm) { a = f(a.copy(title = a.title.ifBlank { title })) }
 
     Page {
@@ -118,8 +129,16 @@ fun AlarmEditor(m: AppModel, id: String?, onClose: () -> Unit) {
         if (a.repeat != RepeatType.ONCE)
             OutlinedTextField(a.endDate ?: "", { a = a.copy(endDate = it.ifBlank { null }) }, label = { Text(tr("Until date (optional) yyyy-MM-dd", "حتى تاريخ (اختياري)")) }, modifier = Modifier.fillMaxWidth())
         SectionTitle(tr("Alert", "التنبيه"))
-        ChoiceRow(tr("Sound", "الصوت"), a.soundKey, listOf("default", "alarm", "silent"),
-            { when (it) { "default" -> tr("Notification sound", "صوت الإشعار"); "alarm" -> tr("Alarm sound", "صوت المنبّه"); else -> tr("Silent", "صامت") } }) { a = a.copy(soundKey = it) }
+        ChoiceRow(tr("Sound", "الصوت"), a.soundKey, listOf("default", "alarm", "custom", "silent"),
+            { when (it) { "default" -> tr("Notification sound", "صوت الإشعار"); "alarm" -> tr("Alarm sound", "صوت المنبّه")
+                "custom" -> tr("Custom audio file", "ملف صوت مخصص"); else -> tr("Silent (notification only)", "صامت (إشعار فقط)") } }) {
+            if (it == "custom") soundPicker.launch(arrayOf("audio/*")) else a = a.copy(soundKey = it, soundUri = null)
+        }
+        if (a.soundKey == "custom") {
+            Text(if (a.soundUri.isNullOrBlank()) tr("No audio file selected.", "لم يتم اختيار ملف صوت.")
+                else tr("Custom audio file selected.", "تم اختيار ملف صوت مخصص."), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { soundPicker.launch(arrayOf("audio/*")) }) { Text(tr("Choose audio file", "اختيار ملف صوت")) }
+        }
         ToggleRow(tr("Vibrate", "اهتزاز"), a.vibrate) { a = a.copy(vibrate = it) }
         ToggleRow(tr("Enabled", "مفعّل"), a.enabled) { a = a.copy(enabled = it) }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
