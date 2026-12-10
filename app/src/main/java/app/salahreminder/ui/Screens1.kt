@@ -38,7 +38,7 @@ fun TodayScreen(m: AppModel, onSetLocation: () -> Unit) {
     val zone = ZoneId.of(s.location.zoneId)
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = Instant.now() } }
-    val today = LocalDate.ofInstant(now, zone)
+    val today = now.atZone(zone).toLocalDate()
     val engine = remember { PrayerTimeEngine() }
     val day = remember(today, s.location, s.calc) { engine.day(today, s.location, s.calc) }
     val tomorrowFajr = remember(today, s.location, s.calc) { engine.day(today.plusDays(1), s.location, s.calc).starts[Prayer.FAJR] }
