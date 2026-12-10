@@ -1,0 +1,27 @@
+package app.salahreminder
+
+import app.salahreminder.domain.AppLanguage
+import app.salahreminder.domain.Location
+import app.salahreminder.domain.NotificationSound
+import app.salahreminder.domain.Prayer
+import app.salahreminder.domain.SoundMode
+import app.salahreminder.domain.AppSettings
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class SoundSettingsTest {
+    @Test fun prayerUsesGlobalSoundWhenNoOverrideExists() {
+        val global = NotificationSound(SoundMode.ALARM)
+        val settings = AppSettings(location = Location(30.0, 31.0, "Cairo", "Africa/Cairo"), globalSound = global)
+        assertEquals(global, settings.soundFor(Prayer.FAJR))
+    }
+
+    @Test fun prayerSpecificSoundOverridesGlobalAndOtherPrayersInherit() {
+        val global = NotificationSound(SoundMode.DEFAULT)
+        val custom = NotificationSound(SoundMode.SILENT)
+        val settings = AppSettings(location = Location(30.0, 31.0, "Cairo", "Africa/Cairo"),
+            language = AppLanguage.ARABIC, globalSound = global, prayerSounds = mapOf(Prayer.ASR to custom))
+        assertEquals(custom, settings.soundFor(Prayer.ASR))
+        assertEquals(global, settings.soundFor(Prayer.ISHA))
+    }
+}
