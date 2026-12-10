@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
 private fun App(m: AppModel, pending: MutableState<Uri?>) {
     val ctx = LocalContext.current
     val languageSetting = m.settings.language // Subscribe App to persisted language changes for immediate top-toggle recomposition.
-    val currentArabic = m.isArabic
+    val currentArabic = when (languageSetting) { AppLanguage.ARABIC -> true; AppLanguage.ENGLISH -> false; AppLanguage.SYSTEM -> m.isArabic }
     var route by remember { mutableStateOf<Route>(Route.Today) }
     val incoming = pending.value
     LaunchedEffect(incoming) { if (incoming != null) { route = Route.Import(incoming); pending.value = null } }
