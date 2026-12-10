@@ -63,6 +63,7 @@ object NotificationHelper {
     // through the allowed() helper, but this is the only path that posts notifications.
     @SuppressLint("MissingPermission")
     private fun notifyIfAllowed(c: Context, id: Int, notification: android.app.Notification) {
+        if (!allowed(c)) return
         NotificationManagerCompat.from(c).notify(id, notification)
     }
 
