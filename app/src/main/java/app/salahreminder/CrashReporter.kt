@@ -32,7 +32,7 @@ object CrashReporter {
                     append("Android: ").append(android.os.Build.VERSION.RELEASE)
                     append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n")
                     append("Device: ").append(android.os.Build.MANUFACTURER).append(' ')
-                        .append(android.os.Build.MODEL).append('\n\n')
+                        .append(android.os.Build.MODEL).append("\n\n")
                     append(writer.toString())
                 }.take(MAX_REPORT_CHARS)
                 appContext.openFileOutput(FILE_NAME, Context.MODE_PRIVATE).use {
