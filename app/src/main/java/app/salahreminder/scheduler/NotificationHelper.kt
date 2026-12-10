@@ -102,7 +102,7 @@ object NotificationHelper {
             .setContentTitle(a.title).setContentText(a.message.ifBlank { c.getString(R.string.ch_alarm) })
             .setContentIntent(openApp(c)).setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-        NotificationManagerCompat.from(c).notify(notificationId(key), b.build())
+        notifyIfAllowed(c, notificationId(key), b.build())
     }
 
     fun showTest(c: Context) {
