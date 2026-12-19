@@ -38,10 +38,10 @@ object NotificationHelper {
             NotificationChannel(CH_FINAL, s.getString(R.string.ch_final), NotificationManager.IMPORTANCE_HIGH),
         ))
         // Android fixes sound/vibration per channel, so custom alarms use one channel per (sound, vibration) pair.
-        for (s in SOUNDS) for (v in listOf(true, false)) {
-            val ch = NotificationChannel(alarmChannelId(s, v), s.getString(R.string.ch_alarm) + " ($s${if (v) ", vib" else ""})", NotificationManager.IMPORTANCE_HIGH)
+        for (sound in SOUNDS) for (v in listOf(true, false)) {
+            val ch = NotificationChannel(alarmChannelId(sound, v), s.getString(R.string.ch_alarm) + " ($sound${if (v) ", vib" else ""})", NotificationManager.IMPORTANCE_HIGH)
             ch.enableVibration(v)
-            when (s) {
+            when (sound) {
                 "silent" -> ch.setSound(null, null)
                 "alarm" -> ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
