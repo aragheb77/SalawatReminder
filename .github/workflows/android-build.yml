@@ -70,7 +70,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm || echo "NO /dev/kvm: emulator will be extremely slow"
-      - name: Instrumentation smoke test (API 29 AOSP: exercises the pre-Android-13 code path)
+      - name: "Instrumentation smoke test (API 29 AOSP: exercises the pre-Android-13 code path)"
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 29
