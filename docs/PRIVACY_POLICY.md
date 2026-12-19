@@ -6,7 +6,7 @@ Last updated: [DATE]. Contact: [YOUR EMAIL]. (Replace bracketed fields and host 
 
 **Data stored on your device only:** calculation and notification settings, custom alarms, prayer completion history, your chosen city or an approximate location you ask the app to detect.
 
-**Location.** If you tap "Detect", the app reads your approximate location once to calculate prayer times and the Qibla direction. It is not tracked in the background, not sent anywhere, and not included in exported files. You can instead pick a city manually.
+**Location.** If you allow it and "Automatic location" is on, the app reads your approximate location each time you open it, only while you are using the app, to calculate prayer times and the Qibla direction. It is not tracked in the background, not sent anywhere, and not included in exported files. You can instead pick a city manually, which turns automatic updates off.
 
 **Sensors.** The compass uses your device's motion/magnetic sensors on screen only to show the Qibla direction. Sensor data is not stored or shared.
 

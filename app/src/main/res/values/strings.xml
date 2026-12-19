@@ -11,4 +11,6 @@
     <string name="action_prayed">I prayed</string>
     <string name="ch_start">Prayer time</string><string name="ch_remind">Prayer reminders</string><string name="ch_final">Final reminders</string>
     <string name="ch_alarm">Custom alarms</string>
+    <string name="msg_expiry_fajr">Fajr time ends at sunrise in a few minutes</string>
+    <string name="msg_final_fajr">Fajr time ended at sunrise. Mark it if you prayed.</string>
 </resources>

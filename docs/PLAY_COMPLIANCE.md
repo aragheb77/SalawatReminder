@@ -11,7 +11,7 @@ Legend: [V] verified against Google/Android documentation during Phase 1 researc
 
 ## Location (implemented: coarse, on tap)
 - [V] Policy requires a Play Console declaration to use `ACCESS_FINE_LOCATION`; the app should use coarse location or manual city selection. A "location button" scope is being introduced as recommended minimum for precise location (policy preview, effective date stated as Jan 27, 2027) [C: re-check].
-- Implemented: `ACCESS_COARSE_LOCATION` only, one-shot on user tap, no background location, never exported. Declare it in the Play Console permissions/Data safety answers.
+- Implemented: `ACCESS_COARSE_LOCATION` only, one-shot read each time the app is opened while "Automatic location" is on (foreground only), or on tap; no background location; never exported. Declare it in the Play Console permissions/Data safety answers.
 - Compass uses the rotation-vector sensor (no permission). `uses-feature` for compass and location are `required=false` so devices without them can still install.
 - File sharing uses FileProvider and the system file picker: no storage permissions.
 

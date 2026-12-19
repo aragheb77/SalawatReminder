@@ -60,9 +60,9 @@ fun AlarmsScreen(m: AppModel, onEdit: (String?) -> Unit, onShare: () -> Unit) {
 }
 
 @Composable
-fun AlarmEditor(m: AppModel, id: String?, onClose: () -> Unit) {
+fun AlarmEditor(m: AppModel, id: String?, initial: CustomAlarm? = null, onClose: () -> Unit) {
     val existing = m.alarms.firstOrNull { it.id == id }
-    var a by remember { mutableStateOf(existing ?: CustomAlarm(id = ProfileCodec.newId(), title = "")) }
+    var a by remember { mutableStateOf(existing ?: initial ?: CustomAlarm(id = ProfileCodec.newId(), title = "")) }
     var error by remember { mutableStateOf<String?>(null) }
     var del by remember { mutableStateOf(false) }
     fun preset(title: String, f: (CustomAlarm) -> CustomAlarm) { a = f(a.copy(title = a.title.ifBlank { title })) }

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import app.salahreminder.LocaleHelper
 import app.salahreminder.data.Cities
 import app.salahreminder.data.LocationHelper
 import app.salahreminder.domain.*
@@ -23,21 +24,6 @@ import app.salahreminder.scheduler.NotificationHelper
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-
-@Composable
-fun SettingsHome(go: (Route) -> Unit) {
-    Page {
-        Header(tr("Settings", "الإعدادات"))
-        listOf(
-            tr("Prayer notifications", "إشعارات الصلاة") to Route.Notifications,
-            tr("Calculation method & Hijri", "طريقة الحساب والهجري") to Route.Calc,
-            tr("Location", "الموقع") to Route.LocationR,
-            tr("Backup & share", "النسخ والمشاركة") to Route.Share,
-            tr("Reliability check", "فحص موثوقية الإشعارات") to Route.Health,
-            tr("About & privacy", "حول والخصوصية") to Route.About,
-        ).forEach { (t, r) -> OutlinedButton(onClick = { go(r) }, modifier = Modifier.fillMaxWidth()) { Text(t) } }
-    }
-}
 
 @Composable
 private fun CfgFields(c: ReminderConfig, trackingOn: Boolean, onChange: (ReminderConfig) -> Unit) {
@@ -122,25 +108,38 @@ fun LocationScreen(m: AppModel, onBack: () -> Unit) {
     val ctx = LocalContext.current
     var q by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf<String?>(null) }
-    fun detect() = LocationHelper.detectOnce(ctx, tr("My location", "موقعي")) { l ->
-        if (l != null) { m.updateSettings(m.settings.copy(location = l, locationSet = true)); msg = tr("Location updated.", "تم تحديث الموقع.") }
-        else msg = tr("Could not get your location. Pick a city instead.", "تعذّر تحديد موقعك. اختر مدينة.")
+    fun detect() {
+        msg = tr("Reading your location…", "جارٍ قراءة موقعك…")
+        LocationHelper.freshOnce(ctx, tr("My location", "موقعي")) { l ->
+            if (l != null) {
+                m.updateSettings(m.settings.copy(location = l, locationSet = true, autoLocation = true, locationUpdatedAt = System.currentTimeMillis()))
+                msg = tr("Location updated. Prayer times and Qibla now use it.", "تم تحديث الموقع. المواقيت والقبلة تعتمد عليه الآن.")
+            } else msg = tr("Could not read your location. Turn on Location in phone settings, or pick a city.", "تعذّر قراءة موقعك. فعّل خدمة الموقع في الهاتف أو اختر مدينة.")
+        }
     }
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) detect() else msg = tr("Permission denied. Pick a city instead.", "تم رفض الإذن. اختر مدينة.")
     }
+    fun needPermissionThenDetect() { if (LocationHelper.hasPermission(ctx)) detect() else perm.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
     Page {
         Header(tr("Location", "الموقع"), onBack)
         val l = m.settings.location
         Text(tr("Current: ", "الحالي: ") + "${l.name} (${"%.2f".format(l.lat)}, ${"%.2f".format(l.lng)}) · ${l.zoneId}")
-        Button(onClick = { if (LocationHelper.hasPermission(ctx)) detect() else perm.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }) { Text(tr("Detect once (approximate)", "تحديد مرة واحدة (تقريبي)")) }
-        Text(tr("Used only when you tap. Never tracked or sent anywhere. Time zone is assumed to be your device's.", "يُستخدم عند الضغط فقط ولا يُتتبع ولا يُرسل. يُفترض أن المنطقة الزمنية هي منطقة جهازك."), style = MaterialTheme.typography.bodySmall)
+        ToggleRow(tr("Update my location automatically", "تحديث موقعي تلقائيًا"), m.settings.autoLocation,
+            tr("Each time you open the app. Approximate, never in the background.", "في كل مرة تفتح فيها التطبيق. تقريبي ولا يعمل في الخلفية.")) { on ->
+            if (!on) m.updateSettings(m.settings.copy(autoLocation = false)) else needPermissionThenDetect()
+        }
+        Button(onClick = { needPermissionThenDetect() }) { Text(tr("Detect my location now", "حدّد موقعي الآن")) }
+        m.locationNote?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Text(tr("The location stays on your phone and is never shared. A change of about 5 km or a new time zone updates prayer times, Qibla and reminders. The time zone is taken from your phone.",
+            "يبقى الموقع على هاتفك ولا يُشارك. تغيّر نحو 5 كم أو منطقة زمنية جديدة يحدّث المواقيت والقبلة والتذكيرات. المنطقة الزمنية تؤخذ من هاتفك."), style = MaterialTheme.typography.bodySmall)
         msg?.let { Text(it) }
-        OutlinedTextField(q, { q = it }, label = { Text(tr("Search city", "ابحث عن مدينة")) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(q, { q = it }, label = { Text(tr("Or pick a city (turns automatic off)", "أو اختر مدينة (يوقف التحديث التلقائي)")) }, modifier = Modifier.fillMaxWidth())
         Cities.all.filter { q.isBlank() || it.en.contains(q, true) || it.ar.contains(q) }.take(25).forEach { c ->
-            TextButton(onClick = { m.updateSettings(m.settings.copy(location = c.toLocation(m.isArabic), locationSet = true)); msg = tr("Location updated.", "تم تحديث الموقع.") }) {
-                Text(if (m.isArabic) c.ar else c.en)
-            }
+            TextButton(onClick = {
+                m.updateSettings(m.settings.copy(location = c.toLocation(m.isArabic), locationSet = true, autoLocation = false))
+                msg = tr("Location set manually. Automatic updates are off.", "تم اختيار الموقع يدويًا. التحديث التلقائي متوقف.")
+            }) { Text(if (m.isArabic) c.ar else c.en) }
         }
     }
 }
@@ -180,8 +179,8 @@ fun AboutScreen(m: AppModel, onBack: () -> Unit) {
     Page {
         Header(tr("About & privacy", "حول والخصوصية"), onBack)
         Text(tr("Version ", "الإصدار ") + m.versionName)
-        Text(tr("Privacy: no account, no ads, no analytics, no network use. Settings, alarms and prayer history stay on your device. Location is used only when you tap Detect, and is never shared or exported.",
-            "الخصوصية: بلا حساب ولا إعلانات ولا تحليلات ولا اتصال بالشبكة. الإعدادات والتنبيهات وسجل الصلاة تبقى على جهازك. الموقع يُستخدم عند الضغط على تحديد فقط ولا يُشارك ولا يُصدَّر."))
+        Text(tr("Privacy: no account, no ads, no analytics, no network use. Settings, alarms and prayer history stay on your device. Approximate location is read each time you open the app (only if you allow it and automatic location is on), while the app is in use, and is never shared or exported.",
+            "الخصوصية: بلا حساب ولا إعلانات ولا تحليلات ولا اتصال بالشبكة. الإعدادات والتنبيهات وسجل الصلاة تبقى على جهازك. يُقرأ الموقع التقريبي في كل مرة تفتح فيها التطبيق (إن سمحت وفعّلت التحديث التلقائي) وأثناء استخدامه فقط، ولا يُشارك ولا يُصدَّر."))
         Text(tr("Disclaimer: prayer times, end-of-time references, Hijri dates and Qibla are calculated aids. They follow selectable conventions and may differ from your local authority. Please verify with your local mosque or religious authority.",
             "تنبيه: المواقيت ونهايات الأوقات والتواريخ الهجرية والقبلة وسائل حسابية تتبع اصطلاحات قابلة للاختيار وقد تختلف عن جهتك المحلية. يرجى التحقق من مسجدك أو جهتك الدينية."))
     }

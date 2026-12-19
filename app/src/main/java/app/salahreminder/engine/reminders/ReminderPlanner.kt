@@ -17,7 +17,7 @@ class ReminderPlanner(private val engine: PrayerTimeEngine = PrayerTimeEngine())
         s: AppSettings, now: Instant, completed: Set<String>, horizon: Duration = Duration.ofHours(48),
     ): List<PlannedEvent> {
         val zone = ZoneId.of(s.location.zoneId)
-        val today = LocalDate.ofInstant(now, zone)
+        val today = now.atZone(zone).toLocalDate()
         val limit = now.plus(horizon)
         val out = mutableListOf<PlannedEvent>()
         for (offset in -1L..2L) { // yesterday's Isha can end after midnight

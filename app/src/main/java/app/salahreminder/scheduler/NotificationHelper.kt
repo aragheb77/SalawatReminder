@@ -14,6 +14,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import app.salahreminder.LocaleHelper
 import com.aragheb77.salawatreminder.R
 import app.salahreminder.domain.CustomAlarm
 import app.salahreminder.domain.Prayer
@@ -29,15 +30,16 @@ object NotificationHelper {
     fun alarmChannelId(sound: String, vibrate: Boolean) = "alarm_${sound}_${if (vibrate) "v" else "n"}"
 
     fun createChannels(c: Context) {
+        val s = LocaleHelper.wrap(c)
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannels(listOf(
-            NotificationChannel(CH_START, c.getString(R.string.ch_start), NotificationManager.IMPORTANCE_HIGH),
-            NotificationChannel(CH_REMIND, c.getString(R.string.ch_remind), NotificationManager.IMPORTANCE_HIGH),
-            NotificationChannel(CH_FINAL, c.getString(R.string.ch_final), NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(CH_START, s.getString(R.string.ch_start), NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(CH_REMIND, s.getString(R.string.ch_remind), NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(CH_FINAL, s.getString(R.string.ch_final), NotificationManager.IMPORTANCE_HIGH),
         ))
         // Android fixes sound/vibration per channel, so custom alarms use one channel per (sound, vibration) pair.
         for (s in SOUNDS) for (v in listOf(true, false)) {
-            val ch = NotificationChannel(alarmChannelId(s, v), c.getString(R.string.ch_alarm) + " ($s${if (v) ", vib" else ""})", NotificationManager.IMPORTANCE_HIGH)
+            val ch = NotificationChannel(alarmChannelId(s, v), s.getString(R.string.ch_alarm) + " ($s${if (v) ", vib" else ""})", NotificationManager.IMPORTANCE_HIGH)
             ch.enableVibration(v)
             when (s) {
                 "silent" -> ch.setSound(null, null)
@@ -48,7 +50,7 @@ object NotificationHelper {
         }
     }
 
-    fun prayerName(c: Context, p: Prayer) = c.getString(when (p) {
+    fun prayerName(c: Context, p: Prayer) = LocaleHelper.wrap(c).getString(when (p) {
         Prayer.FAJR -> R.string.prayer_fajr; Prayer.DHUHR -> R.string.prayer_dhuhr; Prayer.ASR -> R.string.prayer_asr
         Prayer.MAGHRIB -> R.string.prayer_maghrib; Prayer.ISHA -> R.string.prayer_isha
     })
@@ -62,13 +64,14 @@ object NotificationHelper {
         PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
 
     fun show(c: Context, key: String, type: ReminderType, prayer: Prayer, dateIso: String, tracking: Boolean) {
+        val s = LocaleHelper.wrap(c)
         if (!allowed(c)) return
         val name = prayerName(c, prayer)
         val (channel, msg) = when (type) {
-            ReminderType.PREPARATION -> CH_REMIND to c.getString(R.string.msg_prep, name)
-            ReminderType.START -> CH_START to c.getString(R.string.msg_start, name)
-            ReminderType.BEFORE_EXPIRY -> CH_REMIND to c.getString(R.string.msg_expiry, name)
-            ReminderType.FINAL -> CH_FINAL to c.getString(R.string.msg_final, name)
+            ReminderType.PREPARATION -> CH_REMIND to s.getString(R.string.msg_prep, name)
+            ReminderType.START -> CH_START to s.getString(R.string.msg_start, name)
+            ReminderType.BEFORE_EXPIRY -> CH_REMIND to s.getString(if (prayer == Prayer.FAJR) R.string.msg_expiry_fajr else R.string.msg_expiry, name)
+            ReminderType.FINAL -> CH_FINAL to s.getString(if (prayer == Prayer.FAJR) R.string.msg_final_fajr else R.string.msg_final, name)
         }
         val b = NotificationCompat.Builder(c, channel)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
@@ -80,26 +83,28 @@ object NotificationHelper {
                 .putExtra(ConfirmReceiver.EXTRA_PRAYER, prayer.name).putExtra(ConfirmReceiver.EXTRA_DATE, dateIso)
                 .putExtra(ConfirmReceiver.EXTRA_NOTIF_ID, notificationId(key))
                 .setData(Uri.parse("salah://confirm/$dateIso/${prayer.name}"))
-            b.addAction(0, c.getString(R.string.action_prayed),
+            b.addAction(0, s.getString(R.string.action_prayed),
                 PendingIntent.getBroadcast(c, 0, confirm, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         }
         NotificationManagerCompat.from(c).notify(notificationId(key), b.build())
     }
 
     fun showAlarm(c: Context, key: String, a: CustomAlarm) {
+        val s = LocaleHelper.wrap(c)
         if (!allowed(c)) return
         val b = NotificationCompat.Builder(c, alarmChannelId(a.soundKey, a.vibrate))
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle(a.title).setContentText(a.message.ifBlank { c.getString(R.string.ch_alarm) })
+            .setContentTitle(a.title).setContentText(a.message.ifBlank { s.getString(R.string.ch_alarm) })
             .setContentIntent(openApp(c)).setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
         NotificationManagerCompat.from(c).notify(notificationId(key), b.build())
     }
 
     fun showTest(c: Context) {
+        val s = LocaleHelper.wrap(c)
         if (!allowed(c)) return
         val b = NotificationCompat.Builder(c, CH_START).setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle(c.getString(R.string.app_name)).setContentText("OK").setAutoCancel(true)
+            .setContentTitle(s.getString(R.string.app_name)).setContentText("OK").setAutoCancel(true)
         NotificationManagerCompat.from(c).notify(1, b.build())
     }
 }

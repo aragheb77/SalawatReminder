@@ -17,7 +17,7 @@ class AlarmPlanner(private val engine: PrayerTimeEngine = PrayerTimeEngine()) {
         val active = alarms.filter { it.enabled }
         if (active.isEmpty()) return emptyList()
         val zone = ZoneId.of(s.location.zoneId)
-        val today = LocalDate.ofInstant(now, zone)
+        val today = now.atZone(zone).toLocalDate()
         val limit = now.plus(horizon)
         val out = mutableListOf<AlarmEvent>()
         for (offset in -1L..2L) {

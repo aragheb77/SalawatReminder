@@ -11,4 +11,6 @@
     <string name="action_prayed">أكّدت الصلاة</string>
     <string name="ch_start">وقت الصلاة</string><string name="ch_remind">تذكيرات الصلاة</string><string name="ch_final">التذكير الأخير</string>
     <string name="ch_alarm">التنبيهات المخصصة</string>
+    <string name="msg_expiry_fajr">ينتهي وقت الفجر عند الشروق بعد دقائق</string>
+    <string name="msg_final_fajr">انتهى وقت الفجر عند الشروق. أكّد إن كنت قد صلّيت.</string>
 </resources>

@@ -1,0 +1,41 @@
+M .github/workflows/android-build.yml and .github/workflows/android-build.yml differ
+M README.md and README.md differ
+M app/build.gradle.kts and app/build.gradle.kts differ
+M app/src/main/AndroidManifest.xml and app/src/main/AndroidManifest.xml differ
+M app/src/main/java/app/salahreminder/SalahApp.kt and app/src/main/java/app/salahreminder/SalahApp.kt differ
+M app/src/main/java/app/salahreminder/data/LocationHelper.kt and app/src/main/java/app/salahreminder/data/LocationHelper.kt differ
+M app/src/main/java/app/salahreminder/domain/Models.kt and app/src/main/java/app/salahreminder/domain/Models.kt differ
+M app/src/main/java/app/salahreminder/engine/alarms/AlarmPlanner.kt and app/src/main/java/app/salahreminder/engine/alarms/AlarmPlanner.kt differ
+M app/src/main/java/app/salahreminder/engine/hijri/HijriCalendar.kt and app/src/main/java/app/salahreminder/engine/hijri/HijriCalendar.kt differ
+M app/src/main/java/app/salahreminder/engine/reminders/ReminderPlanner.kt and app/src/main/java/app/salahreminder/engine/reminders/ReminderPlanner.kt differ
+M app/src/main/java/app/salahreminder/scheduler/AlarmScheduler.kt and app/src/main/java/app/salahreminder/scheduler/AlarmScheduler.kt differ
+M app/src/main/java/app/salahreminder/scheduler/NotificationHelper.kt and app/src/main/java/app/salahreminder/scheduler/NotificationHelper.kt differ
+M app/src/main/java/app/salahreminder/scheduler/Receivers.kt and app/src/main/java/app/salahreminder/scheduler/Receivers.kt differ
+M app/src/main/java/app/salahreminder/ui/AppModel.kt and app/src/main/java/app/salahreminder/ui/AppModel.kt differ
+M app/src/main/java/app/salahreminder/ui/MainActivity.kt and app/src/main/java/app/salahreminder/ui/MainActivity.kt differ
+M app/src/main/java/app/salahreminder/ui/Screens1.kt and app/src/main/java/app/salahreminder/ui/Screens1.kt differ
+M app/src/main/java/app/salahreminder/ui/Screens2.kt and app/src/main/java/app/salahreminder/ui/Screens2.kt differ
+M app/src/main/java/app/salahreminder/ui/Screens3.kt and app/src/main/java/app/salahreminder/ui/Screens3.kt differ
+M app/src/main/res/values-ar/strings.xml and app/src/main/res/values-ar/strings.xml differ
+M app/src/main/res/values/strings.xml and app/src/main/res/values/strings.xml differ
+M docs/PLAY_COMPLIANCE.md and docs/PLAY_COMPLIANCE.md differ
+M docs/PRIVACY_POLICY.md and docs/PRIVACY_POLICY.md differ
+Only in app/src/main/java/app/salahreminder/data: Diagnostics.kt
+Only in app/src/main/java/app/salahreminder/data: Pin.kt
+Only in app/src/main/java/app/salahreminder/engine/reminders: SyncDiff.kt
+Only in app/src/main/java/app/salahreminder/engine: geo
+Only in app/src/main/java/app/salahreminder/scheduler: SyncWorker.kt
+Only in app/src/main/java/app/salahreminder/ui: Compass.kt
+Only in app/src/main/java/app/salahreminder/ui: KidsCelebration.kt
+Only in app/src/main/java/app/salahreminder/ui: KidsScreens.kt
+Only in app/src/main/java/app/salahreminder/ui: Onboarding.kt
+Only in app/src/main/java/app/salahreminder/ui: RootApp.kt
+Only in app/src/main/java/app/salahreminder/ui: Screens4.kt
+Only in app/src/main/java/app/salahreminder/ui: Theme.kt
+Only in app/src/main/java/app/salahreminder: LocaleHelper.kt
+Only in app/src/test/java/app/salahreminder: CompassPinTest.kt
+Only in app/src/test/java/app/salahreminder: GeoMathTest.kt
+Only in app/src/test/java/app/salahreminder: HijriFallbackTest.kt
+Only in app/src/test/java/app/salahreminder: ReliabilityAndSunriseTest.kt
+Only in docs: CHANGELOG_0.3.2.md
+Only in repo/SalawatReminder-main: .gethub

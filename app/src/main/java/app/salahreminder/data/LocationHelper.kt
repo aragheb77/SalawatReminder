@@ -42,4 +42,40 @@ object LocationHelper {
             }
         } catch (e: SecurityException) { onResult(null) }
     }
+
+    /**
+     * Fresh one-shot location (not a cached one): used on every app open when "automatic location" is on.
+     * Falls back to the newest cached fix after [timeoutMs]. Foreground only, never tracks in the background.
+     */
+    @Suppress("DEPRECATION", "MissingPermission")
+    fun freshOnce(c: Context, label: String, timeoutMs: Long = 10_000, onResult: (Location?) -> Unit) {
+        if (!hasPermission(c)) { onResult(null); return }
+        val lm = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val providers = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).filter { lm.isProviderEnabled(it) }
+        if (providers.isEmpty()) { onResult(null); return }
+        val handler = android.os.Handler(Looper.getMainLooper())
+        var done = false
+        var listener: LocationListener? = null
+        fun finish(l: AndroidLocation?) {
+            if (done) return
+            done = true; handler.removeCallbacksAndMessages(null)
+            listener?.let { runCatching { lm.removeUpdates(it) } }
+            onResult(l?.let { Location(it.latitude, it.longitude, label, ZoneId.systemDefault().id) })
+        }
+        fun cached(): AndroidLocation? = try { providers.mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time } } catch (e: SecurityException) { null }
+        handler.postDelayed({ finish(cached()) }, timeoutMs)
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                lm.getCurrentLocation(providers.first(), null, c.mainExecutor) { l -> if (l != null) finish(l) else finish(cached()) }
+            } else {
+                listener = object : LocationListener {
+                    override fun onLocationChanged(l: AndroidLocation) { finish(l) }
+                    override fun onProviderEnabled(p: String) {}
+                    override fun onProviderDisabled(p: String) {}
+                    override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
+                }
+                lm.requestSingleUpdate(providers.first(), listener!!, Looper.getMainLooper())
+            }
+        } catch (e: SecurityException) { finish(null) }
+    }
 }

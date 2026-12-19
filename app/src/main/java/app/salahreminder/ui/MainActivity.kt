@@ -1,17 +1,12 @@
 package app.salahreminder.ui
 
-import android.Manifest
+import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -20,24 +15,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import app.salahreminder.CrashReporter
-
-sealed interface Route {
-    object Today : Route; object Alarms : Route; object Qibla : Route; object History : Route; object Settings : Route
-    object Notifications : Route; object Calc : Route; object LocationR : Route; object Health : Route
-    object Share : Route; object About : Route
-    class AlarmEdit(val id: String?) : Route
-    class Import(val uri: Uri) : Route
-}
+import app.salahreminder.LocaleHelper
 
 class MainActivity : ComponentActivity() {
     private val pending = mutableStateOf<Uri?>(null)
     private lateinit var model: AppModel
+
+    override fun attachBaseContext(newBase: Context) { super.attachBaseContext(LocaleHelper.wrap(newBase)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,7 +47,8 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     } else {
-                        App(model, pending)
+                        // Theme, first-run onboarding (age check) and the adult / Kids interface live inside SalawatRoot.
+                        SalawatRoot(model, pending)
                     }
                 }
             }
@@ -68,63 +57,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); handle(intent) }
     private fun handle(i: Intent?) { if (i != null && i.action == Intent.ACTION_VIEW) i.data?.let { pending.value = it } }
+
     override fun onResume() {
         super.onResume()
         if (!::model.isInitialized) return
-        // Refreshing alarms is best-effort: OS restrictions or OEM-specific failures
-        // should be logged, not crash the foreground Activity.
-        runCatching { model.reload(); model.scheduler.reconcile() }
-            .onFailure { Log.e("MainActivity", "Resume reconciliation failed", it) }
-    }
-}
-
-@Composable
-private fun App(m: AppModel, pending: MutableState<Uri?>) {
-    val ctx = LocalContext.current
-    var route by remember { mutableStateOf<Route>(Route.Today) }
-    val incoming = pending.value
-    LaunchedEffect(incoming) { if (incoming != null) { route = Route.Import(incoming); pending.value = null } }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { m.scheduler.reconcile() }
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
-    val top = route is Route.Today || route is Route.Alarms || route is Route.Qibla || route is Route.History || route is Route.Settings
-    BackHandler(enabled = !top) {
-        route = when (route) {
-            is Route.AlarmEdit -> Route.Alarms
-            is Route.Import -> Route.Share
-            else -> Route.Settings
-        }
-    }
-    Scaffold(bottomBar = {
-        if (top) NavigationBar {
-            listOf(
-                Triple(Route.Today, tr("Today", "اليوم"), "◷"), Triple(Route.Alarms, tr("Alarms", "التنبيهات"), "♪"),
-                Triple(Route.Qibla, tr("Qibla", "القبلة"), "◎"), Triple(Route.History, tr("History", "السجل"), "▤"),
-                Triple(Route.Settings, tr("Settings", "الإعدادات"), "⚙"),
-            ).forEach { (r, label, icon) ->
-                NavigationBarItem(selected = route == r, onClick = { route = r }, icon = { Text(icon) }, label = { Text(label) })
-            }
-        }
-    }) { pad ->
-        Box(Modifier.padding(pad)) {
-            when (val r = route) {
-                Route.Today -> TodayScreen(m) { route = Route.LocationR }
-                Route.Alarms -> AlarmsScreen(m, { route = Route.AlarmEdit(it) }) { route = Route.Share }
-                Route.Qibla -> QiblaScreen(m)
-                Route.History -> HistoryScreen(m)
-                Route.Settings -> SettingsHome { route = it }
-                Route.Notifications -> NotificationsScreen(m) { route = Route.Settings }
-                Route.Calc -> CalcScreen(m) { route = Route.Settings }
-                Route.LocationR -> LocationScreen(m) { route = Route.Settings }
-                Route.Health -> HealthScreen(m) { route = Route.Settings }
-                Route.About -> AboutScreen(m) { route = Route.Settings }
-                Route.Share -> ShareScreen(m, { route = Route.Import(it) }) { route = Route.Settings }
-                is Route.AlarmEdit -> AlarmEditor(m, r.id) { route = Route.Alarms }
-                is Route.Import -> ImportScreen(m, r.uri) { route = Route.Share }
-            }
-        }
+        // Best-effort: OS restrictions or OEM-specific failures are logged, never crash the foreground Activity.
+        runCatching { model.reload(); model.refreshLocation(); model.scheduler.reconcile(force = true) }
+            .onFailure { Log.e("MainActivity", "Resume work failed", it) }
     }
 }
 

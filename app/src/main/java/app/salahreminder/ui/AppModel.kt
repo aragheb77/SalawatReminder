@@ -30,6 +30,31 @@ class AppModel(val ctx: Context) {
     /** Re-read stores (a notification action may have changed them while the UI was in the background). */
     fun reload() { settings = settingsStore.load(); alarms = alarmStore.all(); done = completionStore.all() }
 
+    var locationNote by mutableStateOf<String?>(null); private set
+
+    /** Reads the real (approximate) location when "automatic location" is on; updates times, Qibla and reminders if it changed. */
+    fun refreshLocation(force: Boolean = false) {
+        val s0 = settings
+        if (!s0.autoLocation || !app.salahreminder.data.LocationHelper.hasPermission(ctx)) return
+        if (!force && System.currentTimeMillis() - s0.locationUpdatedAt < 120_000) return
+        app.salahreminder.data.LocationHelper.freshOnce(ctx, tr("My location", "موقعي")) { l ->
+            val cur = settings
+            if (l == null) { locationNote = tr("Could not read your location. Is Location turned on?", "تعذّر قراءة موقعك. هل خدمة الموقع مفعّلة؟"); return@freshOnce }
+            locationNote = null
+            val moved = app.salahreminder.engine.geo.GeoMath.distanceKm(cur.location.lat, cur.location.lng, l.lat, l.lng)
+            val now = System.currentTimeMillis()
+            if (app.salahreminder.engine.geo.GeoMath.shouldApply(moved, cur.location.zoneId != l.zoneId, cur.locationSet))
+                updateSettings(cur.copy(location = l, locationSet = true, locationUpdatedAt = now))
+            else { val upd = cur.copy(locationUpdatedAt = now); if (settingsStore.save(upd)) settings = upd }
+        }
+    }
+
+    fun finishOnboarding(kids: Boolean, pinHash: String?) =
+        updateSettings(settings.copy(onboarded = true, kidsMode = kids, parentPinHash = pinHash ?: settings.parentPinHash))
+    fun setKidsMode(on: Boolean) = updateSettings(settings.copy(kidsMode = on))
+    fun setParentPin(hash: String) = updateSettings(settings.copy(parentPinHash = hash))
+    fun setStars(on: Boolean) = updateSettings(settings.copy(starsEnabled = on))
+
     fun updateSettings(s: AppSettings) { if (settingsStore.save(s)) settings = s; scheduler.reconcile() }
     fun saveAlarms(list: List<CustomAlarm>) { if (alarmStore.saveAll(list)) alarms = list; scheduler.reconcile() }
 

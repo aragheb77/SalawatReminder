@@ -55,6 +55,12 @@ data class AppSettings(
     val global: ReminderConfig = ReminderConfig(),
     val overrides: Map<Prayer, ReminderOverride> = emptyMap(),
     val trackingEnabled: Boolean = true,
+    val autoLocation: Boolean = false,      // read the real location each time the app opens
+    val locationUpdatedAt: Long = 0L,
+    val onboarded: Boolean = false,
+    val kidsMode: Boolean = false,
+    val starsEnabled: Boolean = true,
+    val parentPinHash: String? = null,
     val locationSet: Boolean = false, // false until the user picks/detects a location (placeholder is used meanwhile)
     val hijriOffsetDays: Int = 0,
     val hijriBoundary: DayBoundary = DayBoundary.MIDNIGHT,

@@ -1,4 +1,4 @@
-# Salah Reminder v0.2.0 (feature-complete candidate, NOT yet compiled)
+# Salawat Reminder v0.3.2 (see docs/CHANGELOG_0.3.2.md)
 
 Native Kotlin + Jetpack Compose. Package `app.salahreminder` (change `applicationId` before first upload).
 
